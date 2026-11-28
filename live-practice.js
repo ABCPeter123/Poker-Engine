@@ -137,16 +137,34 @@ export function updateHandPresence(previous,result,at){
  if(!Number.isFinite(at)||at<0||(old.last!==null&&at<=old.last))return old;
  let s={...old,last:at,started:false};
  const slots=result?.hole_slots;
- if(!validSlots(slots,2))return {...s,absentSince:null,absentCount:0};
+ if(!validSlots(slots,2))return {...s,absentSince:null,absentCount:0,pendingDeal:null};
  const visible=slots.some(Boolean),pair=holeOf(result),street=streetOf(result);
  if(visible){
-  const newHand=old.phase==='waiting'||(old.phase==='ended'&&(
+  const obs=result?.table_observation;
+  const dealer=BET_SEATS.includes(obs?.dealer?.candidate)?obs.dealer.candidate:null;
+  const changedPair=!!(pair&&old.pair&&pair!==old.pair);
+  const dealerChanged=!!(dealer&&old.dealer&&dealer!==old.dealer);
+  const postedBlind=Object.values(obs?.seats||{}).some(seat=>
+   ['Small blind','Big blind'].includes(seat?.status_candidate)&&!seat.status_reader_conflict&&
+   Number.isSafeInteger(seat.bet?.value)&&seat.bet.value>0&&seat.bet_chip_present!==false);
+  // Sampling can skip the empty-hole-card animation. A fresh preflop
+  // with a different pair and blind/dealer corroboration is a new deal.
+  // Without corroboration require two consecutive changed-pair preflops
+  // following a postflop street. Never reset on an isolated board dropout.
+  const rewind=street==='Preflop'&&old.street&&old.street!=='Preflop';
+  const possible=old.phase==='active'&&street==='Preflop'&&changedPair&&(rewind||dealerChanged||postedBlind);
+  const count=possible?(old.pendingDeal?.pair===pair?old.pendingDeal.count+1:1):0;
+  const rollover=possible&&(postedBlind||dealerChanged||count>=2);
+  const newHand=old.phase==='waiting'||rollover||(old.phase==='ended'&&(
     street==='Preflop'||(pair&&old.pair&&pair!==old.pair)));
-  // A relocated or temporarily hidden showdown pair may return. That is
-  // not evidence of a new deal unless a fresh preflop or changed pair appears.
+  const nextStreet=newHand?street:street&&(!old.street||streets.indexOf(street)>=streets.indexOf(old.street))?street:old.street;
   return {...s,phase:'active',started:newHand,absentSince:null,absentCount:0,
-    pair:newHand?pair:old.pair||pair,street:street||old.street};
+    pair:newHand?pair:old.pair||pair,street:nextStreet,
+    dealer:newHand?dealer:old.dealer||dealer,
+    pendingDeal:possible&&!rollover?{pair,count}:null,
+    resetReason:newHand?(rollover?'new preflop deal':'hero hand presence'):null};
  }
+ s.pendingDeal=null;
  if(old.phase!=='active')return s;
  // An independent hero turn cue contradicts an apparent empty crop.
  // Do not count these frames toward an end-of-hand reset.
@@ -176,7 +194,7 @@ export function updateBetMemory(previous,r,{capturedAt:t,now,ocr=false,hand=null
   const key=[street,newHole?hole:null,newDealer?dealer:null].join('|'),p=state.boundary;
   state.uncertain=true;
   state.boundary={key,count:p?.key===key&&t-p.last<=6000?p.count+1:1,last:t};
-  if(state.boundary.count<2){state.status='Checking round change';for(const e of Object.values(state.seats))e.pending=null;return state;}
+  if(state.boundary.count<2&&!hand?.started){state.status='Checking round change';for(const e of Object.values(state.seats))e.pending=null;return state;}
   const forward=state.street&&streets.indexOf(street)>streets.indexOf(state.street)&&!newHole&&!newDealer;
   const closedRounds=forward?[...(state.closedRounds||[]),{street:state.street,seats:Object.fromEntries(BET_SEATS.map(id=>[id,{...state.seats[id]}]))},...streets.slice(streets.indexOf(state.street)+1,streets.indexOf(street)).map(skipped=>({street:skipped,seats:seats(),skipped:true}))]:[];
   state={...state,street,hole,dealer,boundary:null,generation:state.generation+1,closedRounds,seats:seats()};

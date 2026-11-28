@@ -154,3 +154,10 @@ test('rounded all-in screenshot amounts survive point-estimate path without coun
  assert.equal(m.odds,24400/50600);
  assert.equal(roundedPracticeScenario({...args,prompt:c(20000)}),null);
 });
+
+test('new-deal 500 prompt works with abbreviated 1K blind amounts',()=>{
+ const s={hero:{bet:c(500),stack:c(19500)},left:{bet:{value:1000,approximate:true}},upper_right:{bet:{value:1000,approximate:true}},right:{bet:c(0)}};
+ const args={street:'Preflop',seats:s,prompt:{value:500,approximate:true},excluded:['right','upper_left'],equities:[.3]};
+ const model=roundedPracticeScenario(args);
+ assert.equal(model.call,500);assert.equal(model.pot,2500);assert.equal(model.estimated,true);
+});

@@ -118,6 +118,7 @@ export function attachPractice({video,screen,canRun,rotation}){
  $('practice-pot-convention').onchange=()=>paintDecision();
  function currentDeck(now){
   const raw=effectiveCards(lastResult,locks);
+  if(handPresence?.pendingDeal)return null;
   return handCandidateDeck(raw,displayMemory,handPresence,locks);
  }
  function refreshCandidate(sample){
@@ -312,14 +313,23 @@ export function attachPractice({video,screen,canRun,rotation}){
   const currentSnapshot=sampled?{at:capturedAt,result}:null;
   conservation=reconcileSnapshots(previousSnapshot,currentSnapshot,{potIncludesBets:$('practice-action-confirm').checked});
   previousSnapshot=currentSnapshot;
+  const previousHand=handPresence;
   handPresence=updateHandPresence(handPresence,result,capturedAt);
   heroAllIn=updateHeroAllIn(heroAllIn,result,handPresence,capturedAt,sampled);
   blindEvidence=observePracticeBlind(blindEvidence,result,handPresence,capturedAt);
-  if(handPresence?.started){callHypotheses={};displayMemory=null;cardMemory=null;reading=null;clearEquity();}
+  if(handPresence?.started){
+   callHypotheses={};displayMemory=null;cardMemory=null;reading=null;clearEquity();
+   previousSnapshot=currentSnapshot;conservation=null;
+   if(previousHand&&previousHand.phase!=='waiting'){
+    closePopup();locks={};
+    for(const map of [editors,inlineEditors,popupEditors])for(const e of map.values())e.dirty=false;
+    save();
+   }
+  }
   betMemory=updateBetMemory(betMemory,result,{capturedAt,now,ocr:sampled,hand:handPresence});
   heroWagerEvidence=updateHeroWagerEvidence(heroWagerEvidence,prior,betMemory,handPresence,capturedAt);
   if(prior.generation!==betMemory.generation||handPresence?.phase!=='active')callHypotheses={};
-  if(sampled&&handPresence?.phase==='active'){
+  if(sampled&&handPresence?.phase==='active'&&!handPresence.started){
    const h=observedCallHypothesis(priorFrame,result,priorAt,capturedAt);
    if(h)callHypotheses[h.seat]=h;
    for(const id of Object.keys(callHypotheses))if(result.table_observation?.seats?.[id]?.bet||['Raise','Fold','All-in'].includes(result.table_observation?.seats?.[id]?.status_candidate))delete callHypotheses[id];

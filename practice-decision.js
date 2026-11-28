@@ -307,8 +307,8 @@ export function practiceActionFallback(args){
  if(free)return free;
  const {fresh,turn,heroVisible,prompt,price,stack,allIn=false}=args;
  if(!fresh||turn!=='hero'||!heroVisible||allIn||stack===0)return null;
+ if(price?.reason==='Call price and wagers disagree')return null;
  const explicit=prompt&&whole(prompt.value)?prompt.value:null;
- if(price?.reason==='Call price and wagers disagree'&&explicit===null)return null;
  if(explicit===0)return null;
  const paid=explicit>0||explicit===null&&price&&!price.reason&&whole(price.value)&&price.value>0;
  return paid?{action:'FOLD',detail:'Conservative practice fallback · calculation incomplete'}:null;

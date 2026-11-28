@@ -349,7 +349,7 @@ export function updateDisplayEvidence(previous,result,state,prior,{at,sampled=fa
  }
  // A completed hand remains visible until the next deal. Ignore new
  // animation/table values while no hero cards are present.
- if(hand&&hand.phase!=='active')return {at,fields};
+ if(hand&&(hand.phase!=='active'||hand.pendingDeal))return {at,fields};
  const incoming={};
  const obs=result?.table_observation;
  // Save individual readable slots even if a different slot is malformed

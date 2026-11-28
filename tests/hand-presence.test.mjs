@@ -59,3 +59,13 @@ test('uncorroborated changed preflop after river requires consecutive matching p
  h=updateHandPresence(h,f,200);assert.equal(h.started,false);assert.equal(h.pendingDeal.count,1);
  h=updateHandPresence(h,f,300);assert.equal(h.started,true);assert.equal(h.street,'Preflop');
 });
+
+test('unconfirmed new deal cannot overwrite existing card inventory',()=>{
+ const old=frame('River');let h=updateHandPresence(null,old,100),b=createBetMemory();
+ let m=updateDisplayEvidence(null,old,b,b,{at:100,hand:h});
+ const f=frame('Preflop',[c('Tc'),c('3d')]);
+ h=updateHandPresence(h,f,200);
+ m=updateDisplayEvidence(m,f,b,b,{at:200,hand:h});
+ assert.equal(displayedCardInventory(m)['hole.0'],'As');
+ assert.equal(displayedCardInventory(m)['board.0'],'2c');
+});

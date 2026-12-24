@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from io import BytesIO
 import unittest
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -47,11 +48,12 @@ class HostedRecognizerTests(unittest.TestCase):
         self.assertFalse(ready.json()["ocr"])
 
     def test_practice_frame_returns_sequence_and_unverified_candidates(self):
-        response = self.client.post(
-            "/api/practice-frame",
-            headers=self.practice_headers("7"),
-            content=self.image_bytes(),
-        )
+        with patch("app._analyze", new=AsyncMock(return_value={"verified": False})):
+            response = self.client.post(
+                "/api/practice-frame",
+                headers=self.practice_headers("7"),
+                content=self.image_bytes(),
+            )
         self.assertEqual(response.status_code, 200, response.text)
         body = response.json()
         self.assertEqual(body["sequence"], 7)
@@ -60,15 +62,16 @@ class HostedRecognizerTests(unittest.TestCase):
 
     def test_saved_review_returns_input_provenance_without_saving_frame(self):
         data = self.image_bytes()
-        response = self.client.post(
-            "/api/review-frame",
-            headers={
-                "Origin": "https://testserver",
-                "Host": "testserver",
-                "Content-Type": "image/png",
-            },
-            content=data,
-        )
+        with patch("app._analyze", new=AsyncMock(return_value={"verified": False})):
+            response = self.client.post(
+                "/api/review-frame",
+                headers={
+                    "Origin": "https://testserver",
+                    "Host": "testserver",
+                    "Content-Type": "image/png",
+                },
+                content=data,
+            )
         self.assertEqual(response.status_code, 200, response.text)
         provenance = response.json()["input_provenance"]
         self.assertEqual(provenance["bytes"], len(data))

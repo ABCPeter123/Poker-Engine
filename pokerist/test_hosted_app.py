@@ -48,7 +48,7 @@ class HostedRecognizerTests(unittest.TestCase):
         self.assertFalse(ready.json()["ocr"])
 
     def test_practice_frame_returns_sequence_and_unverified_candidates(self):
-        with patch("app._analyze", new=AsyncMock(return_value={"verified": False})):
+        with patch("app.normalize", side_effect=lambda image: image), patch("app._analyze", new=AsyncMock(return_value={"verified": False})):
             response = self.client.post(
                 "/api/practice-frame",
                 headers=self.practice_headers("7"),
@@ -62,7 +62,7 @@ class HostedRecognizerTests(unittest.TestCase):
 
     def test_saved_review_returns_input_provenance_without_saving_frame(self):
         data = self.image_bytes()
-        with patch("app._analyze", new=AsyncMock(return_value={"verified": False})):
+        with patch("app.normalize", side_effect=lambda image: image), patch("app._analyze", new=AsyncMock(return_value={"verified": False})):
             response = self.client.post(
                 "/api/review-frame",
                 headers={

@@ -74,14 +74,17 @@ ink.onpointerup=ink.onpointercancel=ink.onlostpointercapture=()=>{drawing=false;
 practice=attachPractice({video,screen,canRun:()=>source==='share'&&!frozen&&!!stream&&shareSurface==='window'&&shareState==='ready',rotation:()=>rotation});window.addEventListener('pagehide',stop);controls();fitPreview();
 $('recognize').onclick=async()=>{
  if(!frozen||!['image','recording'].includes(source)||reviewPending||video.seeking)return;
- const version=frameVersion,time=frozenTime,width=frame.width,height=frame.height;reviewPending=true;controls();status('Running local screenshot recognition. First launch may install dependencies.');
+ const version=frameVersion,time=frozenTime,width=frame.width,height=frame.height;reviewPending=true;controls();status('Sending selected frame to Vercel for temporary card review.');
  try{
-  const blob=await new Promise(resolve=>frame.toBlob(resolve,'image/png'));
+  const encode=(type,quality)=>new Promise(resolve=>frame.toBlob(resolve,type,quality));
+  let blob=await encode('image/png');
+  if(blob&&blob.size>4000000)blob=await encode('image/jpeg',.94);
   if(!blob)throw Error('Could not encode saved frame.');
+  if(blob.size>4000000)throw Error('Selected frame exceeds the 4 MB hosted limit. Reduce the source resolution or select a smaller window.');
   if(version!==frameVersion)return;
   const provenance=await digestFrame(blob,width,height);
   if(version!==frameVersion)return;
-  const response=await fetch('/api/review-frame',{method:'POST',headers:{'Content-Type':'image/png'},body:blob});
+  const response=await fetch('/api/review-frame',{method:'POST',headers:{'Content-Type':blob.type||'image/png'},body:blob});
   const result=await response.json();if(version!==frameVersion)return;
   if(!response.ok)throw Error(result.error||'Review failed.');
   assertFrameProvenance(result.input_provenance,provenance);

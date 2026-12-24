@@ -9,8 +9,8 @@ export function attachPractice({video,screen,canRun,rotation}){
  let active=false,session='',epoch=0,timer=null,controller=null,equityWorker=null,reading=null,requestedKey='',lastFrame=null,resetAt=-1,lastResult=null;
  const editors=new Map(),inlineEditors=new Map(),popupEditors=new Map(),seatNodes=new Map();
  let simulationDeck='',simulationCache=new Map(),simulationPending=new Set(),simulationState='idle',scenarioResults=null,equityResult=null,decisionTimer=null,ocrBackend='unknown',lastTimings=null,lastOcrState=null,previousSnapshot=null,conservation=null,frameQueue=null,frameCallback=null,draining=false,lastPaintAt=-Infinity,displayMemory=null,handPresence=null,actionEvidence=null,callHypotheses={},turnMemory=null,blindEvidence=null,heroAllIn=null,heroWagerEvidence=null,autoPaused=false;
- const preferenceKey='pokerist.practice-auto-start.v1';
- try{$('practice-consent').checked=localStorage.getItem(preferenceKey)!=='off';}catch{$('practice-consent').checked=true;}
+ const preferenceKey='pokerist.practice-hosted-consent.v1';
+ try{$('practice-consent').checked=localStorage.getItem(preferenceKey)==='on';}catch{$('practice-consent').checked=false;}
  const status=msg=>$('live-status').textContent=msg, metric=msg=>{$('live-equity').textContent=msg;$('simulation-observation-status').textContent='Practice simulation: '+msg;};
  function clearEquity(){simulationDeck='';simulationCache.clear();simulationPending.clear();simulationState='idle';scenarioResults=null;equityResult=null;if(equityWorker){equityWorker.terminate();equityWorker=null;}requestedKey='';metric('—');}
  function clearAuto(){heroWagerEvidence=null;heroAllIn=null;blindEvidence=null;turnMemory=null;callHypotheses={};actionEvidence=null;handPresence=null;displayMemory=null;lastOcrState=null;lastTimings=null;previousSnapshot=null;conservation=null;lastResult=null;lastOcrAt=null;lastTable=null;cardMemory=null;reading=null;lastFrame=null;clearEquity();}

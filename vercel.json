@@ -1,24 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "version": 2,
-  "builds": [
-    {
-      "src": "*.html",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "*.js",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "*.css",
-      "use": "@vercel/static"
+  "functions": {
+    "app.py": {
+      "maxDuration": 60,
+      "includeFiles": "{pokerist/**/*,*.html,*.js,*.css}"
     }
-  ],
-  "routes": [
-    {
-      "src": "/api/.*",
-      "status": 410
-    }
-  ]
+  },
+  "framework": "fastapi"
 }

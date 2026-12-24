@@ -24,7 +24,7 @@ class HostedRecognizerTests(unittest.TestCase):
     @staticmethod
     def practice_headers(sequence: str = "1") -> dict[str, str]:
         return {
-            "Origin": "http://testserver",
+            "Origin": "https://testserver",
             "Host": "testserver",
             "X-Practice-Consent": "yes",
             "X-Frame-Session": "12345678-1234-1234-1234-123456789abc",
@@ -63,7 +63,7 @@ class HostedRecognizerTests(unittest.TestCase):
         response = self.client.post(
             "/api/review-frame",
             headers={
-                "Origin": "http://testserver",
+                "Origin": "https://testserver",
                 "Host": "testserver",
                 "Content-Type": "image/png",
             },
